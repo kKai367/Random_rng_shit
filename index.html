@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roll Anything</title>
+<meta name="claude:search" content="A random-roll game. Pull things with rarities from 1 in 2 to 1 in 10,000, roll from your own list, or roll a number in any range. It keeps a collection of what you have found, like a gacha or RNG collecting game.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#dff1ea;--card:#fff;--ink:#17284a;--soft:#52617d;--line:#17284a;--btn:#ff5d45;--btnink:#17284a;--r:#8a94a6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111d38;--card:#1b2b4f;--ink:#eef4ff;--soft:#a9b8d8;--line:#a9b8d8;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111d38;--card:#1b2b4f;--ink:#eef4ff;--soft:#a9b8d8;--line:#a9b8d8;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:20px 16px;text-align:center}
+h1{font-size:2.4rem;font-weight:800;margin:0 0 14px}
+button,input,textarea{font:inherit;color:var(--ink);border:2px solid var(--line);border-radius:12px;background:var(--card);padding:9px 12px}
+button{cursor:pointer}
+button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+#stage{background:var(--card);border:3px solid var(--r);border-radius:999px 999px 24px 24px;min-height:250px;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:30px 20px;margin:14px 0}
+#name{font-size:1.9rem;font-weight:800;overflow-wrap:anywhere}
+#odds{color:var(--soft)}
+#tier{font-weight:800;border-bottom:8px solid var(--r);margin-bottom:8px}
+.pop{animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.85)}60%{transform:scale(1.04)}}
+.spin{animation:shake .12s linear infinite}
+@keyframes shake{25%{transform:translateX(-4px) rotate(-1deg)}75%{transform:translateX(4px) rotate(1deg)}}
+@media(prefers-reduced-motion:reduce){.pop,.spin{animation:none}}
+#go{width:100%;background:var(--btn);color:var(--btnink);font-size:1.5rem;font-weight:800;padding:16px}
+textarea{width:100%;min-height:110px}
+input[type=number]{width:130px}
+ul{list-style:none;padding:0;text-align:left}
+li{display:flex;justify-content:space-between;gap:10px;background:var(--card);border-left:10px solid var(--c);border-radius:8px;padding:8px 12px;margin:6px 0;overflow-wrap:anywhere}
+#rar label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;overflow-wrap:anywhere;text-align:left}
+#rar select{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:8px;padding:4px}
+[hidden]{display:none!important}
+#shop button,#pay button{display:block;width:100%;margin:8px 0;text-align:left}
+#shop button:disabled,#pay button:disabled{opacity:.5;cursor:default}
+/* cartoon skin */
+body{font-family:"Fredoka","Comic Sans MS",system-ui,sans-serif;background:var(--bg) radial-gradient(circle,rgba(255,255,255,.18) 18%,transparent 20%) 0 0/48px 48px}
+h1{font-size:3rem;color:#ffd23f;-webkit-text-stroke:8px #17284a;paint-order:stroke fill;text-shadow:0 6px 0 #17284a;transform:rotate(-3deg)}
+h2{font-size:1.6rem}
+button,input,textarea,li{border:3px solid #17284a;box-shadow:0 5px 0 #17284a}
+button{border-radius:999px;font-weight:700;margin-bottom:5px;transition:transform .08s}
+button:hover:not(:disabled){transform:translateY(-2px) rotate(-1deg)}
+button:active:not(:disabled){transform:translateY(5px);box-shadow:none}
+button[aria-pressed="true"]{background:#ffd23f;color:#17284a}
+:focus-visible{outline:4px solid #ff2e88;outline-offset:3px}
+#go{font-size:2.2rem;border-radius:999px}
+#stage{position:relative;border-width:7px;box-shadow:0 0 0 4px #17284a,0 12px 0 4px #17284a;margin:22px 4px 34px;padding-top:80px}
+#stage::before{content:"";position:absolute;top:26px;left:50%;width:96px;height:46px;transform:translateX(-50%);background:radial-gradient(circle at 26px 26px,#17284a 9px,#fff 10px,#fff 19px,#17284a 20px,#17284a 22px,transparent 23px) 0 0/48px 46px}
+#name{font-size:2.3rem}
+li{border-left:14px solid var(--c);border-radius:16px;margin:10px 0}
+button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+#hype{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:12vmin;font-weight:700;color:#ffd23f;-webkit-text-stroke:10px #17284a;paint-order:stroke fill}
+#hype i{position:absolute;top:-20px;width:10px;height:18px;animation:fall 2s linear both}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+.quake{animation:shake .1s linear 12}
+@media(prefers-reduced-motion:reduce){.quake,#hype i{animation:none;}#hype i{display:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Roll Anything</h1>
+<div class="row"><button id="tg" aria-pressed="true">Play</button><button id="ts" aria-pressed="false">Shop</button><button id="tp" aria-pressed="false">P2W</button></div>
+<p id="wallet"></p>
+<div id="game">
+<div class="row" id="modes">
+<button data-m="any" aria-pressed="true">Random stuff</button>
+<button data-m="list" aria-pressed="false">My list</button>
+<button data-m="num" aria-pressed="false">Numbers</button>
+</div>
+<div id="list" hidden><textarea id="items" aria-label="Your list, one item per line" placeholder="One thing per line, like:
+Pizza
+Tacos
+Sushi"></textarea><div id="rar"></div></div>
+<div class="row" id="num" hidden><label>From <input type="number" id="min" value="1"></label><label>to <input type="number" id="max" value="100"></label></div>
+<div id="stage" aria-live="polite"><div id="tier"></div><div id="name">Press roll</div><div id="odds"></div></div>
+<button id="go">Roll</button>
+<div class="row"><button id="auto" aria-pressed="false">Auto roll</button><button id="fast">Speed: 1x</button><button id="snd" aria-pressed="true">Sound</button><span id="stats" style="align-self:center"></span></div>
+<h2>Your best finds</h2>
+<ul id="inv"></ul>
+<button id="reset">Reset collection</button>
+</div>
+<div id="shopview" hidden><h2>Shop</h2><div id="shop"></div></div>
+<div id="payview" hidden><h2>P2W</h2><p>Pretend money only. Nothing is charged.</p><div id="pay"></div><p id="spent"></p></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+// name, one-in odds, color
+const T=[["Impossible",10000000,"#ff0033",250000],["Universal",1000000,"#7a3cff",50000],["Cosmic",250000,"#3d5afe",15000],["Divine",50000,"#e8c400",5000],["Mythic",10000,"#ff2e88",1500],["Legendary",2000,"#f08000",400],["Epic",300,"#9b5cf6",100],["Very rare",75,"#00a7c4",40],["Rare",20,"#2f7df6",15],["Uncommon",3,"#1faa6b",4],["Common",1,"#8a94a6",1]];
+const G=[
+"The Universe,Existence Itself,Time",
+"Andromeda Galaxy,Milky Way,Black Hole,Neutron Star,Nebula",
+"The Sun,Jupiter,Saturn,Uranus,Neptune,Earth",
+"The Moon,Mars,Venus,Mercury,Pluto,Comet,Asteroid",
+"Eiffel Tower,Great Wall of China,Pyramid of Giza,Taj Mahal,Colosseum,Statue of Liberty,Machu Picchu,Mount Everest,Amazon Rainforest,Great Barrier Reef",
+"T. Rex,Triceratops,Woolly Mammoth,Merlion,Big Ben,Mount Fuji,Grand Canyon,Sahara Desert,Niagara Falls,Antarctica,Diamond,Crown,Treasure Map",
+"Blue Whale,Great White Shark,Komodo Dragon,Rocket,Satellite,Submarine,Ruby,Emerald,Sapphire,Gold,Volcano,Glacier,Coral Island,Tornado,Sword",
+"Lion,Tiger,Elephant,Giraffe,Panda,Red Panda,Platypus,Axolotl,Helicopter,Airplane,Hot Air Balloon,Telescope,Robot,Silver,Pearl,Amber,Crystal,Obsidian,Lightning,Rainbow,Venus Flytrap,Message in a Bottle",
+"Koala,Kangaroo,Penguin,Dolphin,Octopus,Capybara,Sloth,Otter,Owl,Eagle,Peacock,Flamingo,Crocodile,Cobra,Tarantula,Jellyfish,Fire Truck,Train,Sailboat,Tractor,Drone,Microscope,Piano,Violin,Game Controller,Durian,Sushi,Compass",
+"Parrot,Frog,Turtle,Butterfly,Hamster,Horse,Car,Bus,Bicycle,Skateboard,Phone,Laptop,Camera,Headphones,Television,Guitar,Drum,Trumpet,Flute,Chess Set,Kite,Teddy Bear,Pizza,Burger,Ramen,Taco,Laksa,Chicken Rice,Bubble Tea,Ice Cream,Chocolate,Curry,Mango,Cactus,Sunflower,Rose,Bamboo",
+"Cat,Dog,Cow,Goat,Duck,Bee,Ant,Dumpling,Croissant,Pancake,Waffle,Donut,Cheese,Bread,Rice,Noodles,Kimchi,Banana,Watermelon,Strawberry,Pineapple,Avocado,Potato,Carrot,Broccoli,Pickle,Coffee,Orange Juice,Toothbrush,Spoon,Chair,Table,Lamp,Sofa,Pillow,Blanket,Sock,Sneaker,Hat,Umbrella,Backpack,Wallet,Key,Clock,Mirror,Candle,Book,Pencil,Eraser,Scissors,Paperclip,Stapler,Toaster,Fridge,Microwave,Washing Machine,Vacuum,Bucket,Ladder,Hammer,Screwdriver,Rubber Duck,Traffic Cone,Brick,Pebble,Sand,Snowflake,Raindrop,Cloud,Oak Tree,Mushroom,Seaweed,Football,Basketball,Yo-yo,Dice,Iron,Copper"
+].map(x=>x.split(","));
+const total=G.flat().length;
+// mutation, one-in chance, coin multiplier
+const M=[["Void",5000,100],["Galaxy",1000,40],["Rainbow",300,15],["Frozen",100,6],["Golden",40,4],["Shiny",12,2]];
+function mutate(){for(const m of M)if(Math.random()<(1+.25*S.mut)/m[1])return m;return["",1,1]}
+const fresh=()=>({rolls:0,found:{},coins:0,luck:0,coin:0,speed:0,potion:0,mut:0,vip:0,god:0,spent:0});
+let mode="any",S=fresh(),timer=null;
+try{S=JSON.parse(localStorage.getItem("roll3"))||S}catch(e){}
+const U=[["luck","Lucky charm: +50% luck",100,3,20],["coin","Coin magnet: +100% coins",150,3,20],["speed","Faster auto roll",200,3,5],["mut","Mutation charm: +25% mutation chance",300,3,10],["potion","Potion: 10x luck for 30 rolls",750,1,0]];
+const cost=u=>u[2]*u[3]**(u[4]?S[u[0]]:0);
+const B=U.map(u=>{const b=document.createElement("button");b.onclick=()=>{const c=cost(u);if(S.coins<c||(u[4]&&S[u[0]]>=u[4]))return;S.coins-=c;S[u[0]]+=u[4]?1:30;if(u[0]==="speed")stop();save();draw()};$("shop").append(b);return b});
+const rand=n=>Math.floor(Math.random()*n),pick=a=>a[rand(a.length)];
+function tier(){const x=Math.random()/((1+.5*S.luck)*(S.potion>0?10:1)*(S.vip?3:1)*(S.god>0?100:1));let sum=0;for(const t of T.slice(0,-1)){sum+=1/t[1];if(x<sum)return t}return T[T.length-1]}
+// your items get a rarity from their name, so it never changes
+let R={};
+function own(name){const k=name.toLowerCase();if(Object.prototype.hasOwnProperty.call(R,k))return R[k];let h=0;for(const c of name.toLowerCase())h=(h*31+c.codePointAt(0))>>>0;h%=100;return h<40?10:h<65?9:h<80?8:h<90?7:h<96?6:5}
+function pool(i){const have=new Set(G.flat().map(x=>x.toLowerCase()));const extra=$("items").value.split("\n").map(x=>x.trim()).filter(x=>x&&!have.has(x.toLowerCase())&&have.add(x.toLowerCase())&&own(x)===i);return G[i].concat(extra)}
+let ac=null,sound=true,sp=null,fast=1;
+function beep(f,at,len){if(!sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+len)}catch(e){}}
+// rarer pulls play longer, higher jingles
+function jingle(label){const i=T.findIndex(t=>t[0]===label),n=i<0?2:Math.max(1,11-i);for(let k=0;k<n;k++)beep(330*2**([0,4,7,12,16,19,24,28,31,36,40][k]/12),k*.07,.25)}
+// more dings for bigger payouts
+function ding(won){const n=Math.min(6,String(won).length);for(let k=0;k<n;k++){beep(1400,.15+k*.11,.05);beep(2100,.19+k*.11,.09)}}
+// exact base chance of this item with this mutation, before luck boosts
+function oneIn(i,m){const p=i<10?1/T[i][1]:1-T.slice(0,10).reduce((a,t)=>a+1/t[1],0);let q=1;for(const x of M){if(x===m){q*=1/x[1];break}q*=1-1/x[1]}return Math.round(pool(i).length/(p*q))}
+function spin(ms){if(sp)return;if(ms<60){roll();return jingle($("tier").textContent)}const end=Date.now()+ms,all=G.flat();$("stage").classList.add("spin");$("tier").textContent="Rolling";$("odds").textContent="";
+sp=setInterval(()=>{if(Date.now()<end){$("name").textContent=pick(all);beep(500+rand(300),0,.04);return}clearInterval(sp);sp=null;$("stage").classList.remove("spin");roll();jingle($("tier").textContent)},60)}
+function show(label,name,odds,color){
+$("tier").textContent=label;$("name").textContent=name;$("odds").textContent=odds;
+const s=$("stage");s.style.setProperty("--r",color);s.classList.remove("pop");void s.offsetWidth;s.classList.add("pop")}
+function roll(){
+if(mode==="list"){const a=$("items").value.split("\n").map(x=>x.trim()).filter(Boolean);
+if(!a.length)return show("","Add some items first","One per line, in the box above","#8a94a6");
+return show("From your list",pick(a),"1 in "+a.length+" lines","#2f7df6")}
+if(mode==="num"){const lo=Math.ceil(+$("min").value),hi=Math.floor(+$("max").value);
+if($("min").value===""||$("max").value===""||!(hi>=lo))return show("","Check your range","The second number must be at least the first","#8a94a6");
+const c=hi-lo+1;return show("Your number",(lo+rand(c)).toLocaleString(),"1 in "+c.toLocaleString(),"#1faa6b")}
+const t=tier(),m=mutate(),name=(m[0]?m[0]+" ":"")+pick(pool(T.indexOf(t))),won=t[3]*m[2]*(1+S.coin);
+S.rolls++;S.coins+=won;ding(won);if(S.potion>0)S.potion--;if(S.god>0)S.god--;const old=S.found[name];
+if(!old||T[old.t][1]<t[1])S.found[name]={t:T.indexOf(t),n:(old?old.n:0)};
+S.found[name].n++;S.found[name].o=oneIn(T.indexOf(t),m);
+show(t[0],name,"1 in "+oneIn(T.indexOf(t),m).toLocaleString()+", +"+won.toLocaleString()+" coins",t[2]);
+save();draw();
+if(t[1]>=10000||m[1]>=5000)stop();if(t[1]>=50000)hype()}
+function hype(){const box=document.createElement("div");box.id="hype";box.textContent="LET’S GOOO";
+for(let k=0;k<80;k++){const c=document.createElement("i");c.style.cssText="left:"+rand(100)+"%;background:hsl("+rand(360)+",90%,60%);animation-delay:"+rand(900)+"ms";box.append(c)}
+document.body.append(box);document.querySelector("main").classList.add("quake");
+[523,523,523,659,784,659,784,1047].forEach((f,k)=>beep(f,.6+k*.14,.3));
+setTimeout(()=>{box.remove();document.querySelector("main").classList.remove("quake")},3000)}
+function save(){try{localStorage.setItem("roll3",JSON.stringify(S))}catch(e){}}
+function draw(){
+const e=Object.entries(S.found).sort((a,b)=>a[1].t-b[1].t);
+$("stats").textContent=S.coins.toLocaleString()+" coins, "+S.rolls+" rolls, "+e.length+" different finds ("+total+" base items)"+(S.potion>0?", potion: "+S.potion+" left":"");
+$("wallet").textContent=S.coins.toLocaleString()+" coins"+(S.god>0?", god potion: "+S.god+" rolls left":"");
+$("spent").textContent="Pretend money spent: $"+(S.spent/100).toFixed(2);
+VB.disabled=!!S.vip;VB.textContent=S.vip?"VIP pass: owned":"VIP pass: 3x luck forever, $9.99";
+U.forEach((u,i)=>{const max=u[4]&&S[u[0]]>=u[4];B[i].textContent=u[1]+(u[4]?" (level "+S[u[0]]+")":"")+", "+(max?"maxed":cost(u).toLocaleString()+" coins");B[i].disabled=max||S.coins<cost(u)});
+$("inv").replaceChildren(...e.slice(0,30).map(([k,v])=>{const li=document.createElement("li");li.style.setProperty("--c",T[v.t][2]);
+const a=document.createElement("span"),b=document.createElement("span");a.textContent=k+(v.n>1?" ×"+v.n:"");b.textContent=T[v.t][0]+(v.o?", 1 in "+v.o.toLocaleString():"");li.append(a,b);return li}))}
+function stop(){clearInterval(sp);sp=null;$("stage").classList.remove("spin");clearInterval(timer);timer=null;$("auto").setAttribute("aria-pressed","false")}
+$("go").onclick=()=>{if(!timer)spin(700/fast)};
+$("fast").onclick=()=>{fast=fast===1?2:fast===2?5:fast===5?10:1;$("fast").textContent="Speed: "+fast+"x";if(timer){stop();$("auto").click()}};
+$("snd").onclick=()=>{sound=!sound;$("snd").setAttribute("aria-pressed",sound)};
+$("auto").onclick=()=>{if(timer)return stop();$("auto").setAttribute("aria-pressed","true");const ms=(450-70*S.speed)/fast;spin(ms*.6);if($("auto").getAttribute("aria-pressed")==="true")timer=setInterval(()=>spin(ms*.6),ms)};
+$("modes").onclick=e=>{const m=e.target.dataset.m;if(!m)return;stop();mode=m;
+for(const b of $("modes").children)b.setAttribute("aria-pressed",b.dataset.m===m);
+$("list").hidden=m!=="list";$("num").hidden=m!=="num"};
+function view(v){stop();for(const[id,tab]of[["game","tg"],["shopview","ts"],["payview","tp"]]){$(id).hidden=id!==v;$(tab).setAttribute("aria-pressed",id===v)}}
+$("tg").onclick=()=>view("game");$("ts").onclick=()=>view("shopview");$("tp").onclick=()=>view("payview");
+const buy=(label,price,give)=>{const b=document.createElement("button");b.textContent=label;b.onclick=()=>{give();S.spent+=price;save();draw()};$("pay").append(b);return b};
+const VB=buy("VIP pass",999,()=>S.vip=1);
+buy("God potion: 100x luck for 10 rolls, $4.99",499,()=>S.god+=10);
+buy("Sack of 10,000 coins, $1.99",199,()=>{S.coins+=10000;ding(10000)});
+buy("Vault of 1,000,000 coins, $19.99",1999,()=>{S.coins+=1000000;ding(1000000)});
+try{$("items").value=localStorage.getItem("rollItems")||"";R=JSON.parse(localStorage.getItem("rollRar"))||{}}catch(e){}
+function rarities(){const seen=new Set(),built=new Set(G.flat().map(x=>x.toLowerCase()));
+$("rar").replaceChildren(...$("items").value.split("\n").map(x=>x.trim()).filter(x=>x&&!seen.has(x.toLowerCase())&&seen.add(x.toLowerCase())).map(x=>{const l=document.createElement("label"),n=document.createElement("span");n.textContent=x;l.append(n);
+if(built.has(x.toLowerCase())){l.append("Built in");return l}
+const s=document.createElement("select");T.forEach((t,i)=>s.add(new Option(t[0],i)));s.value=own(x);
+s.onchange=()=>{R[x.toLowerCase()]=+s.value;try{localStorage.setItem("rollRar",JSON.stringify(R))}catch(e){}};l.append(s);return l}))}
+rarities();
+$("items").oninput=()=>{rarities();try{localStorage.setItem("rollItems",$("items").value)}catch(e){}};
+// raspberry: a low falling buzz chopped about 28 times a second
+function clack(){if(!sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),d=ac.createGain();o.type="sawtooth";o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(70,t+1.3);l.type="square";l.frequency.value=28;d.gain.value=.15;l.connect(d);d.connect(g.gain);g.gain.value=.17;const v=ac.createGain();v.gain.setValueAtTime(1,t);v.gain.exponentialRampToValueAtTime(.01,t+1.3);o.connect(g);g.connect(v);v.connect(ac.destination);o.start(t);l.start(t);o.stop(t+1.3);l.stop(t+1.3)}catch(e){}}
+document.addEventListener("click",e=>{if(revved){revved=false;return}if(e.isTrusted&&e.target.closest("button"))clack()},true);
+// hold a button: a synth race car engine revs up through the gears until release
+let hold=null,car=null,revved=false;
+function rev(){if(!sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();revved=true;const t=ac.currentTime,o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain();o.type=o2.type="sawtooth";
+for(const[osc,x]of[[o,1],[o2,1.51]]){for(let k=0;k<20;k++){osc.frequency.setValueAtTime((180+k%8*30)*x,t+k*.6);osc.frequency.exponentialRampToValueAtTime((520+k%8*45)*x,t+k*.6+.58)}osc.connect(g);osc.start()}
+g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.09,t+.2);g.connect(ac.destination);car=[o,o2]}catch(e){}}
+// explosion: fading low-pass noise
+function boom(){if(!sound)return;try{const n=Math.floor(ac.sampleRate*1.6),buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);for(let k=0;k<n;k++)d[k]=(Math.random()*2-1)*(1-k/n)**2;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=buf;f.type="lowpass";f.frequency.setValueAtTime(1800,t);f.frequency.exponentialRampToValueAtTime(80,t+1.5);g.gain.value=.8;s.connect(f);f.connect(g);g.connect(ac.destination);s.start()}catch(e){}}
+function release(){clearTimeout(hold);if(car){car.forEach(o=>o.stop());car=null;boom()}}
+addEventListener("pointerdown",e=>{release();revved=false;if(e.target.closest("button:not(:disabled)"))hold=setTimeout(rev,450)});
+for(const n of["pointerup","pointercancel","blur"])addEventListener(n,release);
+let armed=false;
+$("reset").onclick=()=>{if(!armed){armed=true;$("reset").textContent="Tap again to erase everything";return}
+stop();armed=false;$("reset").textContent="Reset collection";S=fresh();save();draw()};
+draw();
+</script>
+</body>
+</html>
